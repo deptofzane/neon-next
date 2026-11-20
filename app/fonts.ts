@@ -1,0 +1,11 @@
+import { Enriqueta, Noto_Sans } from "next/font/google";
+
+export const enriqueta = Enriqueta({
+  subsets: ["latin"],
+  weight: "400",
+});
+
+export const noto = Noto_Sans({
+  subsets: ["latin"],
+  weight: "300",
+});
