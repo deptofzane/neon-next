@@ -14,7 +14,7 @@ type View = "shows" | "music" | "contact";
 const VIEWS: Record<View, { theme: GradientTheme; textColor: string }> = {
   shows: { theme: "ember", textColor: "text-night-sky" },
   music: { theme: "turquoise", textColor: "text-[#fff9ed]" },
-  contact: { theme: "campfire", textColor: "text-night-sky" },
+  contact: { theme: "title-red", textColor: "text-[#fff9ed]" },
 };
 
 // The open view lives in the URL hash (such as /#shows), so every view can be
@@ -93,7 +93,10 @@ export default function HomeViews() {
         <Overlay name="contact" view={view}>
           <p className="text-center min-[360px]:text-xl">
             For questions, comments, or recipes, email{" "}
-            <a href={`mailto:${EMAIL}`} className="underline underline-offset-4">
+            <a
+              href={`mailto:${EMAIL}`}
+              className="underline underline-offset-4"
+            >
               {EMAIL}
             </a>
           </p>
@@ -127,10 +130,9 @@ export default function HomeViews() {
         </h1>
         {block("shows", "Shows", "bg-ember")}
         {block("music", "Music & Social", "bg-turquoise")}
-        <div className="col-span-2 bg-title-red short:hidden" />
-        {block("contact", "Contact", "col-span-2 bg-campfire")}
-        {/* <div className="col-span-2 bg-ember" />
-        <div className="col-span-4 bg-turquoise" /> */}
+        {/* <div className="col-span-2 bg-title-red short:hidden" /> */}
+        {/* <div className="col-span-2 bg-campfire short:hidden" /> */}
+        {block("contact", "Contact", "col-span-2 bg-title-red")}
       </div>
     </>
   );
