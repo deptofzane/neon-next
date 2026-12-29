@@ -46,3 +46,15 @@ body {
 .opacity-hover:hover {
   opacity: 0.6;
 }
+
+/* Shown behind the animated gradient until it draws, or if WebGL is missing.
+   See gradient-flow.tsx */
+.gradient-flow {
+  overflow: hidden;
+  background: linear-gradient(
+    var(--color-lawn-chair),
+    var(--color-desert-floor) 30%,
+    var(--color-walnut) 55%,
+    var(--color-title-red)
+  );
+}
