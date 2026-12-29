@@ -94,7 +94,8 @@ export default function HomeViews() {
       <section
         id={PANEL_ID}
         ref={panelRef}
-        className="relative min-h-72 flex-1 overflow-hidden very-short:min-h-60"
+        // z-10 keeps the page's scratches behind the panel
+        className="relative z-10 min-h-72 flex-1 overflow-hidden very-short:min-h-60"
       >
         <WaterFlow
           ref={gradientRef}
