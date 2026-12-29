@@ -12,6 +12,18 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/* EP cover palette. `static` keeps every variable available to SVG fills. */
+@theme static {
+  --color-night-sky: #040d0d;
+  --color-walnut: #422f2f;
+  --color-desert-floor: #796360;
+  --color-lawn-chair: #bdb7af;
+  --color-campfire: #e1582a;
+  --color-title-red: #c24131;
+  --color-ember: #f1c999;
+  --color-turquoise: #3e787a;
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #212020;

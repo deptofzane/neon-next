@@ -56,27 +56,39 @@ const SOCIAL_LINKS: SocialLink[] = [
 const MENU_ID = "mobile-menu";
 
 /** Each icon gets its own FadeIn so the delays can be staggered by position. */
-function SocialIcons({ startDelay, size }: { startDelay: number; size: number }) {
+function SocialIcons({
+  startDelay,
+  size,
+}: {
+  startDelay: number;
+  size: number;
+}) {
   return SOCIAL_LINKS.map((link, i) => (
-      <a
-        key={link.href}
-        className={"opacity-hover"}
-        href={link.href}
-        target="_blank"
-      >
-        <Image
-          className={link.iconClassName}
-          src={link.src}
-          alt={link.alt}
-          width={size}
-          height={size}
-        />
-      </a>
+    <a
+      key={link.href}
+      className={"opacity-hover"}
+      href={link.href}
+      target="_blank"
+    >
+      <Image
+        className={link.iconClassName}
+        src={link.src}
+        alt={link.alt}
+        width={size}
+        height={size}
+      />
+    </a>
   ));
 }
 
 /** Each icon gets its own FadeIn so the delays can be staggered by position. */
-function FadeInSocialIcons({ startDelay, size }: { startDelay: number; size: number }) {
+function FadeInSocialIcons({
+  startDelay,
+  size,
+}: {
+  startDelay: number;
+  size: number;
+}) {
   return SOCIAL_LINKS.map((link, i) => (
     <FadeIn
       key={link.href}
@@ -84,10 +96,7 @@ function FadeInSocialIcons({ startDelay, size }: { startDelay: number; size: num
       delay={startDelay + i * 50}
       className="opacity-hover"
     >
-      <a
-        href={link.href}
-        target="_blank"
-      >
+      <a href={link.href} target="_blank">
         <Image
           className={link.iconClassName}
           src={link.src}
@@ -131,12 +140,22 @@ export default function TopMenu() {
   return (
     <>
       {/* Desktop: inline menu row */}
-      <div className="hidden md:flex justify-between gap-3 lg:min-w-4xl 2xl:min-w-7xl">
+      <div className="hidden md:flex p-4 justify-between gap-3 lg:min-w-4xl">
         <div className="flex gap-6 items-center">
-          <div className={`${noto.className} text-lg opacity-hover cursor-pointer`}>
+          {/* <div className={`${noto.className} text-lg opacity-hover cursor-pointer`}>
+            Music
+          </div> */}
+          <div
+            className={`${noto.className} text-lg opacity-hover cursor-pointer`}
+          >
             Music
           </div>
-          <div className={`${noto.className} text-lg opacity-hover cursor-pointer`}>
+          {/* <div className={`${noto.className} text-lg opacity-hover cursor-pointer`}>
+            Contact
+          </div> */}
+          <div
+            className={`${noto.className} text-lg opacity-hover cursor-pointer`}
+          >
             Contact
           </div>
         </div>
@@ -148,25 +167,25 @@ export default function TopMenu() {
       {/* Mobile: hamburger at the right end of the menu row. It scrolls with
           the page; `relative z-50` keeps it above the open dropdown. */}
       <div className="md:hidden flex justify-end">
-      <button
-        type="button"
-        className="relative z-50 flex h-10 w-10 flex-col items-center justify-center gap-1.5"
-        aria-label={open ? "Close menu" : "Open menu"}
-        aria-expanded={open}
-        aria-controls={MENU_ID}
-        onClick={() => setOpen((o) => !o)}
-      >
-        {/* Three bars that morph into an X when open */}
-        <span
-          className={`block h-0.5 w-6 bg-foreground transition-transform duration-300 ${open ? "translate-y-2 rotate-45" : ""}`}
-        />
-        <span
-          className={`block h-0.5 w-6 bg-foreground transition-opacity duration-300 ${open ? "opacity-0" : ""}`}
-        />
-        <span
-          className={`block h-0.5 w-6 bg-foreground transition-transform duration-300 ${open ? "-translate-y-2 -rotate-45" : ""}`}
-        />
-      </button>
+        <button
+          type="button"
+          className="relative z-50 flex h-10 w-10 flex-col items-center justify-center gap-1.5"
+          aria-label={open ? "Close menu" : "Open menu"}
+          aria-expanded={open}
+          aria-controls={MENU_ID}
+          onClick={() => setOpen((o) => !o)}
+        >
+          {/* Three bars that morph into an X when open */}
+          <span
+            className={`block h-0.5 w-6 bg-foreground transition-transform duration-300 ${open ? "translate-y-2 rotate-45" : ""}`}
+          />
+          <span
+            className={`block h-0.5 w-6 bg-foreground transition-opacity duration-300 ${open ? "opacity-0" : ""}`}
+          />
+          <span
+            className={`block h-0.5 w-6 bg-foreground transition-transform duration-300 ${open ? "-translate-y-2 -rotate-45" : ""}`}
+          />
+        </button>
       </div>
 
       {/* Mobile: full-screen dropdown. Mounted only while open, so the
