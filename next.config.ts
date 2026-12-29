@@ -5,8 +5,10 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
   },
-  cacheComponents: true,
-  partialPrefetching: true,
+  // GitHub Pages only serves static files, so build plain HTML into `out`.
+  output: "export",
+  // Resizing images on request needs a server.
+  images: { unoptimized: true },
   turbopack: {
     rules: {
       "*.css": {
