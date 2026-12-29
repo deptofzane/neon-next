@@ -82,7 +82,9 @@ export default function HomeViews() {
       >
         <GradientFlow
           theme={view ? VIEWS[view].theme : "original"}
-          className="absolute inset-0 h-full w-full"
+          ripples={!view}
+          // Below this height the page scrolls, so let vertical swipes through
+          className="absolute inset-0 h-full w-full [@media(max-height:551px)]:touch-pan-y"
         />
         <Overlay name="shows" view={view}>
           <Shows />
@@ -131,7 +133,7 @@ export default function HomeViews() {
         {block("shows", "Shows", "bg-ember")}
         {block("music", "Music & Social", "bg-turquoise")}
         {/* <div className="col-span-2 bg-title-red short:hidden" /> */}
-        {/* <div className="col-span-2 bg-campfire short:hidden" /> */}
+        <div className="col-span-2 bg-campfire hidden md:block" />
         {block("contact", "Contact", "col-span-2 bg-title-red")}
       </div>
     </>

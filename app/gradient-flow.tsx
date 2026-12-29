@@ -1,14 +1,23 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type PointerEvent } from "react";
 
 // Animated gradient in the palette colours from globals.css. Soft blobs of colour
-// are warped by layered waves, so they bend and fold into each other.
+// are warped by layered waves, so they bend and fold into each other. With
+// `ripples` on, touching or dragging across it sends out rings like water.
 
 const SPEED = 1; // 2 is twice as fast
 const BEND = 1; // How strongly the waves distort the picture; 0 is none
 const WANDER = 0.12; // How far blobs roam, as a fraction of the panel
 const FADE_SECONDS = 1; // How long a change of theme takes
+
+const RIPPLE_BEND = 0.022; // How far a ripple pushes the colours; 0 is none
+const RIPPLE_SHINE = 0.13; // How much light a ripple catches; 0 is none
+const RIPPLE_SPEED = 0.32; // Panel heights a ring travels per second
+const RIPPLE_SECONDS = 3; // How long a ripple lasts
+const DRAG_SPACING = 28; // Pixels between ripples while dragging
+const DRAG_STRENGTH = 0.45; // Ripples in a drag, compared with a tap
+const MAX_RIPPLES = 16; // Beyond this, new ripples replace the oldest
 
 // Painted back to front. x, y: centre, and w, h: size, as percentages of the panel.
 const BLOBS = [
@@ -47,10 +56,10 @@ const THEMES: Record<GradientTheme, { base: string[]; blobs: string[] }> = {
   },
 };
 
-// The image is smooth, so a small canvas scaled up by CSS looks the same as a
-// full-size one and is far cheaper to draw.
-const WIDTH = 160;
-const HEIGHT = 200;
+// The image is soft, so a small canvas scaled up by CSS looks the same as a
+// full-size one and is far cheaper to draw. Ripples are the finest detail in it.
+const WIDTH = 320;
+const HEIGHT = 400;
 
 const VERTEX = `
 attribute vec2 position;
@@ -69,9 +78,30 @@ uniform float wander;
 uniform vec3 base[4];
 uniform vec3 colors[${BLOBS.length}];
 uniform vec4 blobs[${BLOBS.length}]; // centre x, y and radius x, y
+uniform vec4 ripples[${MAX_RIPPLES}]; // centre x, y, age in seconds and strength
+uniform vec2 panel; // panel size in panel heights, which keeps rings round
 
 void main() {
-  vec2 p = uv;
+  vec2 push = vec2(0.0);
+  float light = 0.0;
+  for (int i = 0; i < ${MAX_RIPPLES}; i++) {
+    float age = ripples[i].z;
+    if (ripples[i].w == 0.0 || age > ${RIPPLE_SECONDS.toFixed(1)}) continue;
+    vec2 offset = (uv - ripples[i].xy) * panel;
+    float distance = length(offset);
+    vec2 outward = offset / max(distance, 0.001);
+    // Waves are steepest at the leading edge and die away behind it
+    float behind = age * ${RIPPLE_SPEED.toFixed(3)} - distance;
+    float ring = exp(-behind * behind * (behind > 0.0 ? 90.0 : 900.0));
+    float life = 1.0 - age / ${RIPPLE_SECONDS.toFixed(1)};
+    float wave = ripples[i].w * ring * life * life * sin(behind * 62.0);
+    // Ease in around the centre, where the direction flips
+    wave *= smoothstep(0.0, 0.03, distance);
+    push += outward * wave;
+    light += wave * dot(outward, vec2(-0.6, -0.8)); // Lit from the top left
+  }
+
+  vec2 p = uv - push * ${RIPPLE_BEND.toFixed(4)} / panel;
   // Each pass bends the result of the one before, which makes the folds
   p.x += bend * 0.13 * sin(p.y * 4.0 + time * 0.45);
   p.y += bend * 0.11 * sin(p.x * 4.6 - time * 0.38 + 1.7);
@@ -91,6 +121,7 @@ void main() {
     float distance = length((p - centre) / blobs[i].zw);
     color = mix(color, colors[i], 1.0 - smoothstep(0.0, 1.0, distance));
   }
+  color += light * ${RIPPLE_SHINE.toFixed(3)};
   gl_FragColor = vec4(color, 1.0);
 }`;
 
@@ -114,13 +145,21 @@ function createProgram(gl: WebGLRenderingContext) {
 
 export default function GradientFlow({
   theme = "original",
+  ripples = false,
   className = "",
 }: {
   theme?: GradientTheme;
+  /** Ripple where the visitor touches, clicks or drags */
+  ripples?: boolean;
   className?: string;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const showThemeRef = useRef<((theme: GradientTheme) => void) | null>(null);
+  const addRippleRef = useRef<
+    ((clientX: number, clientY: number, strength: number) => void) | null
+  >(null);
+  // Where each finger (or the mouse) last made a ripple
+  const pointersRef = useRef(new Map<number, { x: number; y: number }>());
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -162,6 +201,9 @@ export default function GradientFlow({
     gl.uniform1f(uniform("bend"), BEND);
     gl.uniform1f(uniform("wander"), WANDER);
     const time = uniform("time");
+    const rippleData = uniform("ripples");
+    const panel = uniform("panel");
+    gl.uniform2f(panel, WIDTH / HEIGHT, 1);
 
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
     let visible = true;
@@ -172,6 +214,13 @@ export default function GradientFlow({
     let from = current;
     let to = current;
     let fade = 1; // Progress from one theme to the next, 0 to 1
+    const rippleList = Array.from({ length: MAX_RIPPLES }, () => ({
+      x: 0,
+      y: 0,
+      start: 0,
+      strength: 0,
+    }));
+    let nextRipple = 0;
 
     const draw = (now: number) => {
       const seconds = last === null ? 0 : Math.min(now - last, 100) / 1000;
@@ -183,6 +232,15 @@ export default function GradientFlow({
       gl.uniform3fv(base, current.slice(0, BASE.length * 3));
       gl.uniform3fv(colors, current.slice(BASE.length * 3));
       gl.uniform1f(time, elapsed * SPEED);
+      gl.uniform4fv(
+        rippleData,
+        rippleList.flatMap(({ x, y, start, strength }) => [
+          x,
+          y,
+          elapsed - start,
+          strength,
+        ]),
+      );
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       if (visible && !reducedMotion.matches) frame = requestAnimationFrame(draw);
     };
@@ -199,6 +257,19 @@ export default function GradientFlow({
       restart();
     };
 
+    addRippleRef.current = (clientX, clientY, strength) => {
+      if (reducedMotion.matches) return;
+      const { left, top, width, height } = canvas.getBoundingClientRect();
+      gl.uniform2f(panel, width / height, 1);
+      rippleList[nextRipple] = {
+        x: (clientX - left) / width,
+        y: (clientY - top) / height,
+        start: elapsed,
+        strength,
+      };
+      nextRipple = (nextRipple + 1) % MAX_RIPPLES;
+    };
+
     draw(performance.now()); // First frame straight away, so it never shows blank
 
     // Stop drawing while scrolled out of view
@@ -210,6 +281,7 @@ export default function GradientFlow({
     reducedMotion.addEventListener("change", restart);
     return () => {
       showThemeRef.current = null;
+      addRippleRef.current = null;
       cancelAnimationFrame(frame);
       observer.disconnect();
       reducedMotion.removeEventListener("change", restart);
@@ -218,8 +290,36 @@ export default function GradientFlow({
 
   useEffect(() => showThemeRef.current?.(theme), [theme]);
 
+  function onPointerDown(e: PointerEvent) {
+    if (!ripples || e.button !== 0) return;
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    addRippleRef.current?.(e.clientX, e.clientY, 1);
+  }
+
+  function onPointerMove(e: PointerEvent) {
+    const last = pointersRef.current.get(e.pointerId);
+    if (!last) return;
+    if (!ripples || e.buttons === 0) return onPointerEnd(e);
+    if (Math.hypot(e.clientX - last.x, e.clientY - last.y) < DRAG_SPACING) return;
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    addRippleRef.current?.(e.clientX, e.clientY, DRAG_STRENGTH);
+  }
+
+  function onPointerEnd(e: PointerEvent) {
+    pointersRef.current.delete(e.pointerId);
+  }
+
+  // `touch-none` lets a finger drag ripples in any direction without the browser
+  // taking over to scroll. Pass `touch-pan-y` where the page needs to scroll.
   return (
-    <div aria-hidden="true" className={`gradient-flow ${className}`}>
+    <div
+      aria-hidden="true"
+      className={`gradient-flow touch-none select-none ${className}`}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerEnd}
+      onPointerCancel={onPointerEnd}
+    >
       <canvas
         ref={canvasRef}
         width={WIDTH}
