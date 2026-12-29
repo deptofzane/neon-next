@@ -3,7 +3,10 @@
 import Image from "next/image";
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { enriqueta, noto } from "./fonts";
-import GradientFlow, { type GradientTheme } from "./gradient-flow";
+import GradientFlow, {
+  type GradientFlowHandle,
+  type GradientTheme,
+} from "./gradient-flow";
 import { SOCIAL_LINKS, upcomingShows } from "./site-data";
 
 const EMAIL = "neonnomadmusic@gmail.com";
@@ -43,6 +46,19 @@ function openView(view: View | null) {
 export default function HomeViews() {
   const view = useSyncExternalStore(subscribeToView, readView, () => null);
   const blocksRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const gradientRef = useRef<GradientFlowHandle>(null);
+  const previousViewRef = useRef<View | null>(null);
+
+  // However a view is closed, ripple from where its close button was: the
+  // middle of a 48px square in the panel's bottom right corner.
+  useEffect(() => {
+    const closed = previousViewRef.current && !view;
+    previousViewRef.current = view;
+    if (!closed || !panelRef.current) return;
+    const { right, bottom } = panelRef.current.getBoundingClientRect();
+    gradientRef.current?.ripple(right - 24, bottom - 24);
+  }, [view]);
 
   useEffect(() => {
     if (!view) return;
@@ -78,9 +94,11 @@ export default function HomeViews() {
     <>
       <section
         id={PANEL_ID}
+        ref={panelRef}
         className="relative min-h-72 flex-1 overflow-hidden very-short:min-h-60"
       >
         <GradientFlow
+          ref={gradientRef}
           theme={view ? VIEWS[view].theme : "original"}
           ripples={!view}
           // Below this height the page scrolls, so let vertical swipes through
@@ -133,7 +151,7 @@ export default function HomeViews() {
         {block("shows", "Shows", "bg-ember")}
         {block("music", "Music & Social", "bg-turquoise")}
         {/* <div className="col-span-2 bg-title-red short:hidden" /> */}
-        <div className="col-span-2 bg-campfire hidden md:block" />
+        <div className="col-span-2 bg-campfire hidden xl:block short:hidden" />
         {block("contact", "Contact", "col-span-2 bg-title-red")}
       </div>
     </>

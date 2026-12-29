@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, type PointerEvent } from "react";
+import {
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  type PointerEvent,
+  type Ref,
+} from "react";
 
 // Animated gradient in the palette colours from globals.css. Soft blobs of colour
 // are warped by layered waves, so they bend and fold into each other. With
@@ -143,11 +149,18 @@ function createProgram(gl: WebGLRenderingContext) {
   return null;
 }
 
+export type GradientFlowHandle = {
+  /** Start a ripple at a point on the screen */
+  ripple: (clientX: number, clientY: number) => void;
+};
+
 export default function GradientFlow({
+  ref,
   theme = "original",
   ripples = false,
   className = "",
 }: {
+  ref?: Ref<GradientFlowHandle>;
   theme?: GradientTheme;
   /** Ripple where the visitor touches, clicks or drags */
   ripples?: boolean;
@@ -289,6 +302,10 @@ export default function GradientFlow({
   }, []);
 
   useEffect(() => showThemeRef.current?.(theme), [theme]);
+
+  useImperativeHandle(ref, () => ({
+    ripple: (clientX, clientY) => addRippleRef.current?.(clientX, clientY, 1),
+  }), []);
 
   function onPointerDown(e: PointerEvent) {
     if (!ripples || e.button !== 0) return;
