@@ -8,14 +8,18 @@ import {
   type Ref,
 } from "react";
 
+// The simpler ripple version of the home page's gradient. It isn't shown at the
+// moment, but WaterFlow takes its colours, themes and motion from here. To switch
+// back, use GradientFlow in place of WaterFlow in home-views.tsx.
+//
 // Animated gradient in the palette colours from globals.css. Soft blobs of colour
 // are warped by layered waves, so they bend and fold into each other. With
 // `ripples` on, touching or dragging across it sends out rings like water.
 
-const SPEED = 1; // 2 is twice as fast
-const BEND = 1; // How strongly the waves distort the picture; 0 is none
-const WANDER = 0.12; // How far blobs roam, as a fraction of the panel
-const FADE_SECONDS = 1; // How long a change of theme takes
+export const SPEED = 1; // 2 is twice as fast
+export const BEND = 1; // How strongly the waves distort the picture; 0 is none
+export const WANDER = 0.12; // How far blobs roam, as a fraction of the panel
+export const FADE_SECONDS = 1; // How long a change of theme takes
 
 const RIPPLE_BEND = 0.022; // How far a ripple pushes the colours; 0 is none
 const RIPPLE_SHINE = 0.13; // How much light a ripple catches; 0 is none
@@ -26,7 +30,7 @@ const DRAG_STRENGTH = 0.45; // Ripples in a drag, compared with a tap
 const MAX_RIPPLES = 16; // Beyond this, new ripples replace the oldest
 
 // Painted back to front. x, y: centre, and w, h: size, as percentages of the panel.
-const BLOBS = [
+export const BLOBS = [
   { color: "lawn-chair", x: 35, y: 8, w: 150, h: 90 },
   { color: "ember", x: 22, y: 4, w: 75, h: 60 },
   { color: "ember", x: 100, y: 4, w: 75, h: 65 },
@@ -39,14 +43,14 @@ const BLOBS = [
 ];
 
 // Matches the background of .gradient-flow in globals.css
-const BASE = ["lawn-chair", "desert-floor", "walnut", "title-red"];
+export const BASE = ["lawn-chair", "desert-floor", "walnut", "title-red"];
 
 export type GradientTheme = "original" | "ember" | "turquoise" | "title-red";
 
 // Colours for BASE and BLOBS, in the same order. Each theme is mostly its own
 // colour. The rest are picked so overlay text stays readable on all of them:
 // dark text on ember, cream on turquoise and title-red.
-const THEMES: Record<GradientTheme, { base: string[]; blobs: string[] }> = {
+export const THEMES: Record<GradientTheme, { base: string[]; blobs: string[] }> = {
   original: { base: BASE, blobs: BLOBS.map(({ color }) => color) },
   ember: {
     base: ["ember", "lawn-chair", "ember", "campfire"],
@@ -64,10 +68,10 @@ const THEMES: Record<GradientTheme, { base: string[]; blobs: string[] }> = {
 
 // The image is soft, so a small canvas scaled up by CSS looks the same as a
 // full-size one and is far cheaper to draw. Ripples are the finest detail in it.
-const WIDTH = 320;
-const HEIGHT = 400;
+export const WIDTH = 320;
+export const HEIGHT = 400;
 
-const VERTEX = `
+export const VERTEX = `
 attribute vec2 position;
 varying vec2 uv;
 void main() {
@@ -154,18 +158,20 @@ export type GradientFlowHandle = {
   ripple: (clientX: number, clientY: number) => void;
 };
 
-export default function GradientFlow({
-  ref,
-  theme = "original",
-  ripples = false,
-  className = "",
-}: {
+export type GradientFlowProps = {
   ref?: Ref<GradientFlowHandle>;
   theme?: GradientTheme;
   /** Ripple where the visitor touches, clicks or drags */
   ripples?: boolean;
   className?: string;
-}) {
+};
+
+export default function GradientFlow({
+  ref,
+  theme = "original",
+  ripples = false,
+  className = "",
+}: GradientFlowProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const showThemeRef = useRef<((theme: GradientTheme) => void) | null>(null);
   const addRippleRef = useRef<

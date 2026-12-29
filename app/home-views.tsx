@@ -3,11 +3,9 @@
 import Image from "next/image";
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { enriqueta, noto } from "./fonts";
-import GradientFlow, {
-  type GradientFlowHandle,
-  type GradientTheme,
-} from "./gradient-flow";
+import type { GradientFlowHandle, GradientTheme } from "./gradient-flow";
 import { SOCIAL_LINKS, upcomingShows } from "./site-data";
+import WaterFlow from "./water-flow";
 
 const EMAIL = "neonnomadmusic@gmail.com";
 const PANEL_ID = "view-panel";
@@ -97,7 +95,7 @@ export default function HomeViews() {
         ref={panelRef}
         className="relative min-h-72 flex-1 overflow-hidden very-short:min-h-60"
       >
-        <GradientFlow
+        <WaterFlow
           ref={gradientRef}
           theme={view ? VIEWS[view].theme : "original"}
           ripples={!view}
