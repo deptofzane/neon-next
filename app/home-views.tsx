@@ -48,14 +48,15 @@ export default function HomeViews() {
   const gradientRef = useRef<GradientFlowHandle>(null);
   const previousViewRef = useRef<View | null>(null);
 
-  // However a view is closed, ripple from where its close button was: the
-  // middle of a 48px square in the panel's bottom right corner.
+  // However a view is closed, send out a wave from the corner its close button
+  // was in. It has to be the exact corner: starting at the button, just inside,
+  // the wave bounces off both edges at once and looks like four.
   useEffect(() => {
     const closed = previousViewRef.current && !view;
     previousViewRef.current = view;
     if (!closed || !panelRef.current) return;
     const { right, bottom } = panelRef.current.getBoundingClientRect();
-    gradientRef.current?.ripple(right - 24, bottom - 24);
+    gradientRef.current?.ripple(right, bottom);
   }, [view]);
 
   useEffect(() => {
