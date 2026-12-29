@@ -5,53 +5,7 @@ import Image from "next/image";
 import SplitText from "./split-text";
 import FadeIn from "./fade-in";
 import { noto } from "./fonts";
-
-type SocialLink = {
-  href: string;
-  src: string;
-  alt: string;
-  iconClassName?: string;
-};
-
-const SOCIAL_LINKS: SocialLink[] = [
-  {
-    href: "https://www.instagram.com/neonnomadmusic/",
-    src: "/icon-insta.png",
-    alt: "instagram icon",
-  },
-  {
-    href: "https://www.youtube.com/channel/UCHffb8ohP0WCz1CxUuUMRUA",
-    src: "/icon-youtube.png",
-    alt: "youtube icon",
-  },
-  {
-    href: "https://www.amazon.com/music/player/artists/B072HM9X7R/neon-nomad",
-    src: "/amazon-music-icon.svg",
-    alt: "amazon music icon",
-    iconClassName: "grayscale",
-  },
-  {
-    href: "https://music.apple.com/us/artist/neon-nomad/1857858809",
-    src: "/icon-apple-music.png",
-    alt: "apple music icon",
-  },
-  {
-    href: "https://www.pandora.com/artist/neon-nomad/ARkngVbpp4JwPVX",
-    src: "/pandora-color-icon.svg",
-    alt: "Pandora music icon",
-    iconClassName: "grayscale",
-  },
-  {
-    href: "https://open.spotify.com/artist/6gHtxBEhUPbGXMLDPkAIbT",
-    src: "/icon-spotify.png",
-    alt: "Spotify icon",
-  },
-  {
-    href: "https://tidal.com/artist/8732879",
-    src: "/tidal-white-icon.svg",
-    alt: "Tidal icon",
-  },
-];
+import { SOCIAL_LINKS } from "./site-data";
 
 const MENU_ID = "mobile-menu";
 

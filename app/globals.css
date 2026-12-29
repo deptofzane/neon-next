@@ -24,6 +24,11 @@
   --color-turquoise: #3e787a;
 }
 
+/* `short`: the home page no longer fits with its spare block.
+   `very-short`: it still doesn't fit without it, so spacing tightens too. */
+@custom-variant short (@media (max-height: 735px));
+@custom-variant very-short (@media (max-height: 647px));
+
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #212020;

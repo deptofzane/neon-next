@@ -1,0 +1,229 @@
+"use client";
+
+import Image from "next/image";
+import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { enriqueta, noto } from "./fonts";
+import GradientFlow, { type GradientTheme } from "./gradient-flow";
+import { SOCIAL_LINKS, upcomingShows } from "./site-data";
+
+const EMAIL = "neonnomadmusic@gmail.com";
+const PANEL_ID = "view-panel";
+
+type View = "shows" | "music" | "contact";
+
+const VIEWS: Record<View, { theme: GradientTheme; textColor: string }> = {
+  shows: { theme: "ember", textColor: "text-night-sky" },
+  music: { theme: "turquoise", textColor: "text-[#fff9ed]" },
+  contact: { theme: "campfire", textColor: "text-night-sky" },
+};
+
+// The open view lives in the URL hash (such as /#shows), so every view can be
+// shared and the Back button works.
+function readView(): View | null {
+  const hash = window.location.hash.slice(1);
+  return Object.hasOwn(VIEWS, hash) ? (hash as View) : null;
+}
+
+function subscribeToView(onChange: () => void) {
+  window.addEventListener("popstate", onChange);
+  window.addEventListener("hashchange", onChange);
+  return () => {
+    window.removeEventListener("popstate", onChange);
+    window.removeEventListener("hashchange", onChange);
+  };
+}
+
+function openView(view: View | null) {
+  const { pathname, search } = window.location;
+  window.history.pushState(null, "", view ? `#${view}` : pathname + search);
+  // pushState doesn't announce itself
+  window.dispatchEvent(new HashChangeEvent("hashchange"));
+}
+
+export default function HomeViews() {
+  const view = useSyncExternalStore(subscribeToView, readView, () => null);
+  const blocksRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!view) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close(view);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [view]);
+
+  // Closing hides whatever had focus, so hand it back to the view's block
+  function close(from: View) {
+    blocksRef.current
+      ?.querySelector<HTMLElement>(`[data-view="${from}"]`)
+      ?.focus({ preventScroll: true });
+    openView(null);
+  }
+
+  const block = (name: View, label: string, className: string) => (
+    <button
+      type="button"
+      data-view={name}
+      aria-expanded={view === name}
+      aria-controls={PANEL_ID}
+      onClick={() => openView(view === name ? null : name)}
+      className={`${noto.className} ${VIEWS[name].textColor} flex cursor-pointer items-end justify-end p-3 text-right text-2xl leading-none transition-[filter] duration-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lawn-chair ${view === name ? "brightness-85" : ""} ${className}`}
+    >
+      {label}
+    </button>
+  );
+
+  return (
+    <>
+      <section
+        id={PANEL_ID}
+        className="relative min-h-72 flex-1 overflow-hidden very-short:min-h-60"
+      >
+        <GradientFlow
+          theme={view ? VIEWS[view].theme : "original"}
+          className="absolute inset-0 h-full w-full"
+        />
+        <Overlay name="shows" view={view}>
+          <Shows />
+        </Overlay>
+        <Overlay name="music" view={view}>
+          <SocialIcons />
+        </Overlay>
+        <Overlay name="contact" view={view}>
+          <p className="text-center min-[360px]:text-xl">
+            For questions, comments, or recipes, email{" "}
+            <a href={`mailto:${EMAIL}`} className="underline underline-offset-4">
+              {EMAIL}
+            </a>
+          </p>
+        </Overlay>
+        {view && (
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={() => close(view)}
+            className={`absolute bottom-0 right-0 flex size-12 cursor-pointer items-center justify-center focus-visible:outline-2 focus-visible:-outline-offset-4 ${VIEWS[view].textColor}`}
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 20 20"
+              className="size-5"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            >
+              <path d="M3 3l14 14M17 3L3 17" />
+            </svg>
+          </button>
+        )}
+      </section>
+      <div ref={blocksRef} className="grid auto-rows-[5rem] grid-cols-2 gap-2">
+        {/* Night sky: the page background shows through */}
+        <h1
+          className={`${enriqueta.className} col-span-2 flex items-center justify-center text-5xl leading-none text-lawn-chair`}
+        >
+          neon nomad
+        </h1>
+        {block("shows", "Shows", "bg-ember")}
+        {block("music", "Music & Social", "bg-turquoise")}
+        <div className="col-span-2 bg-title-red short:hidden" />
+        {block("contact", "Contact", "col-span-2 bg-campfire")}
+        {/* <div className="col-span-2 bg-ember" />
+        <div className="col-span-4 bg-turquoise" /> */}
+      </div>
+    </>
+  );
+}
+
+// All overlays stay mounted so they can fade out as well as in. `invisible`
+// keeps closed ones away from the keyboard and screen readers. The bottom
+// margin leaves room for the close button.
+function Overlay({
+  name,
+  view,
+  children,
+}: {
+  name: View;
+  view: View | null;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={`${noto.className} ${VIEWS[name].textColor} absolute inset-x-0 bottom-12 top-0 flex flex-col overflow-y-auto px-3 pt-12 transition-[opacity,visibility] duration-700 min-[360px]:px-6 very-short:pt-6 ${view === name ? "" : "invisible opacity-0"}`}
+    >
+      <div className="my-auto">{children}</div>
+    </div>
+  );
+}
+
+const neverChanges = () => () => {};
+const startOfToday = () => new Date().setHours(0, 0, 0, 0);
+
+function Shows() {
+  // The page is prerendered, so "today" has to come from the visitor's browser.
+  // Until then this is 0, which includes every show.
+  const today = useSyncExternalStore(neverChanges, startOfToday, () => 0);
+  const shows = upcomingShows.filter(({ date }) => Date.parse(date) >= today);
+
+  if (shows.length === 0) {
+    return <p className="text-center text-xl">No upcoming shows</p>;
+  }
+  return (
+    <>
+      <h2
+        className={`${enriqueta.className} mb-6 text-center text-2xl leading-none very-short:mb-3`}
+      >
+        Upcoming shows
+      </h2>
+      <ul className="flex flex-col gap-6 very-short:gap-3 text-center">
+        {shows.map(({ date, city, venue, link }) => (
+          <li key={`${date} ${venue}`}>
+            <p>
+              {date} · {city}
+            </p>
+            <p className="text-xl">
+              {link ? (
+                <a
+                  href={link}
+                  target="_blank"
+                  rel="noopener"
+                  className="underline underline-offset-4"
+                >
+                  {venue}
+                </a>
+              ) : (
+                venue
+              )}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function SocialIcons() {
+  return (
+    <ul className="mx-auto flex max-w-72 flex-wrap justify-center gap-x-1 gap-y-4 min-[360px]:gap-x-3">
+      {SOCIAL_LINKS.map(({ href, src, creamSrc, alt }) => (
+        <li key={href}>
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener"
+            className="opacity-hover flex size-14 items-center justify-center"
+          >
+            <Image
+              src={creamSrc ?? src}
+              alt={alt}
+              width={40}
+              height={40}
+              className="size-10 object-contain"
+            />
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}

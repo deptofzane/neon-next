@@ -8,6 +8,7 @@ import { useEffect, useRef } from "react";
 const SPEED = 1; // 2 is twice as fast
 const BEND = 1; // How strongly the waves distort the picture; 0 is none
 const WANDER = 0.12; // How far blobs roam, as a fraction of the panel
+const FADE_SECONDS = 1; // How long a change of theme takes
 
 // Painted back to front. x, y: centre, and w, h: size, as percentages of the panel.
 const BLOBS = [
@@ -22,13 +23,34 @@ const BLOBS = [
   { color: "ember", x: 78, y: 90, w: 60, h: 70 },
 ];
 
+// Matches the background of .gradient-flow in globals.css
+const BASE = ["lawn-chair", "desert-floor", "walnut", "title-red"];
+
+export type GradientTheme = "original" | "ember" | "turquoise" | "campfire";
+
+// Colours for BASE and BLOBS, in the same order. Each theme is mostly its own
+// colour. The rest are picked so overlay text stays readable on all of them:
+// dark text on ember and campfire, cream on turquoise.
+const THEMES: Record<GradientTheme, { base: string[]; blobs: string[] }> = {
+  original: { base: BASE, blobs: BLOBS.map(({ color }) => color) },
+  ember: {
+    base: ["ember", "lawn-chair", "ember", "campfire"],
+    blobs: ["ember", "lawn-chair", "ember", "ember", "campfire", "ember", "ember", "ember", "lawn-chair"],
+  },
+  turquoise: {
+    base: ["turquoise", "turquoise", "walnut", "turquoise"],
+    blobs: ["turquoise", "walnut", "turquoise", "turquoise", "title-red", "turquoise", "turquoise", "turquoise", "walnut"],
+  },
+  campfire: {
+    base: ["campfire", "ember", "campfire", "campfire"],
+    blobs: ["campfire", "ember", "campfire", "campfire", "campfire", "ember", "campfire", "campfire", "ember"],
+  },
+};
+
 // The image is smooth, so a small canvas scaled up by CSS looks the same as a
 // full-size one and is far cheaper to draw.
 const WIDTH = 160;
 const HEIGHT = 200;
-
-// Matches the background of .gradient-flow in globals.css
-const BASE = ["lawn-chair", "desert-floor", "walnut", "title-red"];
 
 const VERTEX = `
 attribute vec2 position;
@@ -91,11 +113,14 @@ function createProgram(gl: WebGLRenderingContext) {
 }
 
 export default function GradientFlow({
+  theme = "original",
   className = "",
 }: {
+  theme?: GradientTheme;
   className?: string;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const showThemeRef = useRef<((theme: GradientTheme) => void) | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -126,8 +151,10 @@ export default function GradientFlow({
       return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
     };
     const uniform = (name: string) => gl.getUniformLocation(program, name);
-    gl.uniform3fv(uniform("base"), BASE.flatMap(rgb));
-    gl.uniform3fv(uniform("colors"), BLOBS.flatMap(({ color }) => rgb(color)));
+    const themeColors = (name: GradientTheme) =>
+      [...THEMES[name].base, ...THEMES[name].blobs].flatMap(rgb);
+    const base = uniform("base");
+    const colors = uniform("colors");
     gl.uniform4fv(
       uniform("blobs"),
       BLOBS.flatMap(({ x, y, w, h }) => [x, y, w / 2, h / 2].map((n) => n / 100)),
@@ -141,10 +168,20 @@ export default function GradientFlow({
     let frame = 0;
     let elapsed = 0;
     let last: number | null = null;
+    let current = themeColors("original");
+    let from = current;
+    let to = current;
+    let fade = 1; // Progress from one theme to the next, 0 to 1
 
     const draw = (now: number) => {
-      if (last !== null) elapsed += Math.min(now - last, 100) / 1000;
+      const seconds = last === null ? 0 : Math.min(now - last, 100) / 1000;
       last = now;
+      elapsed += seconds;
+      fade = reducedMotion.matches ? 1 : Math.min(fade + seconds / FADE_SECONDS, 1);
+      const eased = fade * fade * (3 - 2 * fade);
+      current = from.map((value, i) => value + (to[i] - value) * eased);
+      gl.uniform3fv(base, current.slice(0, BASE.length * 3));
+      gl.uniform3fv(colors, current.slice(BASE.length * 3));
       gl.uniform1f(time, elapsed * SPEED);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       if (visible && !reducedMotion.matches) frame = requestAnimationFrame(draw);
@@ -153,6 +190,13 @@ export default function GradientFlow({
       cancelAnimationFrame(frame);
       last = null;
       frame = requestAnimationFrame(draw);
+    };
+
+    showThemeRef.current = (name) => {
+      from = current; // Start from what's on screen, even part way through a fade
+      to = themeColors(name);
+      fade = 0;
+      restart();
     };
 
     draw(performance.now()); // First frame straight away, so it never shows blank
@@ -165,11 +209,14 @@ export default function GradientFlow({
     observer.observe(canvas);
     reducedMotion.addEventListener("change", restart);
     return () => {
+      showThemeRef.current = null;
       cancelAnimationFrame(frame);
       observer.disconnect();
       reducedMotion.removeEventListener("change", restart);
     };
   }, []);
+
+  useEffect(() => showThemeRef.current?.(theme), [theme]);
 
   return (
     <div aria-hidden="true" className={`gradient-flow ${className}`}>
