@@ -151,8 +151,10 @@ export default function HomeViews() {
         {block("shows", "Shows", "bg-ember")}
         {block("music", "Music & Social", "bg-turquoise")}
         {/* <div className="col-span-2 bg-title-red short:hidden" /> */}
-        <div className="col-span-2 bg-campfire hidden xl:block short:hidden" />
-        {block("contact", "Contact", "col-span-2 bg-title-red")}
+        <div className="bg-campfire hidden xl:block short:hidden" />
+        {block("contact", "Contact", "bg-title-red")}
+        {/* <div className="col-span-2 bg-campfire hidden xl:block short:hidden" />
+        {block("contact", "Contact", "col-span-2 bg-title-red")} */}
       </div>
     </>
   );
