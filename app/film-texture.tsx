@@ -1,11 +1,6 @@
-// Film grain, dust and scratches laid over the whole page. Both are repeating
-// tiles, so they stay the same size however big the screen is. From tablets up
-// they're drawn at 85%, because a CSS pixel is physically bigger there than on a
-// phone.
-
-const GRAIN = `url("data:image/svg+xml,${encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220"><filter id="n" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="linear" slope="2.4" intercept="-0.7"/><feFuncG type="linear" slope="2.4" intercept="-0.7"/><feFuncB type="linear" slope="2.4" intercept="-0.7"/><feFuncA type="linear" slope="0" intercept="1"/></feComponentTransfer></filter><rect width="220" height="220" filter="url(#n)"/></svg>`,
-)}")`;
+// Dust and scratches laid over the whole page. They're a repeating tile, so they
+// stay the same size however big the screen is. From tablets up they're drawn at
+// 85%, because a CSS pixel is physically bigger there than on a phone.
 
 // Seeded so the server renders the same specks every time.
 function seeded(seed: number) {
@@ -42,10 +37,6 @@ const SCRATCHES = `url("data:image/svg+xml,${encodeURIComponent(
 export default function FilmTexture() {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-      <div
-        className="absolute inset-0 bg-size-[220px_220px] opacity-35 mix-blend-overlay sm:bg-size-[187px_187px]"
-        style={{ backgroundImage: GRAIN }}
-      />
       <div
         className="absolute inset-0 bg-size-[800px_860px] sm:bg-size-[680px_731px]"
         style={{ backgroundImage: SCRATCHES }}
