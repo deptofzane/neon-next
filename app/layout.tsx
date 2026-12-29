@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Neon Nomad",
-  description: "Website for Denver based indie band Neon Nomad",
+  description: "Denver indie rock",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
