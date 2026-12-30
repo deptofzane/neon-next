@@ -4,17 +4,18 @@ import Image from "next/image";
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { enriqueta, noto } from "./fonts";
 import type { GradientFlowHandle, GradientTheme } from "./gradient-flow";
-import { SOCIAL_LINKS, upcomingShows } from "./site-data";
+import { BAND_PHOTOS, SOCIAL_LINKS, upcomingShows } from "./site-data";
 import WaterFlow from "./water-flow";
 
 const EMAIL = "neonnomadmusic@gmail.com";
 const PANEL_ID = "view-panel";
 
-type View = "shows" | "music" | "contact";
+type View = "shows" | "music" | "about" | "contact";
 
 const VIEWS: Record<View, { theme: GradientTheme; textColor: string }> = {
   shows: { theme: "ember", textColor: "text-night-sky" },
   music: { theme: "turquoise", textColor: "text-[#fff9ed]" },
+  about: { theme: "campfire", textColor: "text-[#fff9ed]" },
   contact: { theme: "title-red", textColor: "text-[#fff9ed]" },
 };
 
@@ -110,6 +111,9 @@ export default function HomeViews() {
         <Overlay name="music" view={view}>
           <SocialIcons />
         </Overlay>
+        <Overlay name="about" view={view}>
+          <About />
+        </Overlay>
         <Overlay name="contact" view={view}>
           <p className="text-center min-[360px]:text-xl">
             For questions, comments, or recipes, email{" "}
@@ -150,11 +154,8 @@ export default function HomeViews() {
         </h1>
         {block("shows", "Shows", "bg-ember")}
         {block("music", "Music & Social", "bg-turquoise")}
-        {/* <div className="col-span-2 bg-title-red short:hidden" /> */}
-        <div className="bg-campfire " />
+        {block("about", "About", "bg-campfire")}
         {block("contact", "Contact", "bg-title-red")}
-        {/* <div className="col-span-2 bg-campfire hidden xl:block short:hidden" />
-        {block("contact", "Contact", "col-span-2 bg-title-red")} */}
       </div>
     </>
   );
@@ -219,6 +220,34 @@ function Shows() {
               ) : (
                 venue
               )}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function About() {
+  return (
+    <>
+      <p className="text-center min-[360px]:text-xl">
+        Scenic Denver. See the sights. Hear a band.
+      </p>
+      <ul className="mt-8 flex flex-col gap-4">
+        {BAND_PHOTOS.map(({ src, width, height, alt, name, corner }) => (
+          <li key={src} className="relative">
+            <Image
+              src={src}
+              alt={alt}
+              width={width}
+              height={height}
+              className="h-auto w-full"
+            />
+            <p
+              className={`${enriqueta.className} absolute p-3 text-xl leading-none text-[#fff9ed] ${corner}`}
+            >
+              {name}
             </p>
           </li>
         ))}

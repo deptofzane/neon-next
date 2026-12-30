@@ -67,3 +67,57 @@ export const SOCIAL_LINKS: SocialLink[] = [
     alt: "Tidal icon",
   },
 ];
+
+// Shown on the About page in this order. The files are 1056px wide, which is
+// sharp on phones at the size they're drawn.
+// `corner` is where the name goes: the darkest corner of that photo.
+export const BAND_PHOTOS = [
+  // {
+  //   src: "/band/vocals-and-bass.webp",
+  //   name: "Neon Nomad",
+  //   corner: "top-0 left-0",
+  //   width: 1056,
+  //   height: 1584,
+  //   alt: "Singer turning toward the bass player on stage",
+  // },
+  {
+    src: "/band/vocals.webp",
+    name: "Vivian Laurence",
+    corner: "bottom-0 left-0",
+    width: 1056,
+    height: 704,
+    alt: "Singer at the microphone with eyes closed, under stage lights",
+  },
+  {
+    src: "/band/drums.webp",
+    name: "Dan Rodgers",
+    corner: "top-0 right-0",
+    width: 1056,
+    height: 704,
+    alt: "Drummer in a mountain skyline cap behind the kit",
+  },
+  {
+    src: "/band/bass.webp",
+    name: "Zane Russell",
+    corner: "top-0 left-0",
+    width: 1056,
+    height: 704,
+    alt: "Bass player blurred by motion, with the singer behind",
+  },
+  {
+    src: "/band/keys.webp",
+    name: "Nick Tagliarino",
+    corner: "bottom-0 right-0",
+    width: 1056,
+    height: 1584,
+    alt: "Keyboard player leaning over the keys, with stage lights behind",
+  },
+  {
+    src: "/band/guitar.webp",
+    name: "Alec Wenzel",
+    corner: "top-0 left-0",
+    width: 1056,
+    height: 1584,
+    alt: "Guitarist looking down mid-solo",
+  },
+];

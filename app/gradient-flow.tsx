@@ -45,11 +45,11 @@ export const BLOBS = [
 // Matches the background of .gradient-flow in globals.css
 export const BASE = ["lawn-chair", "desert-floor", "walnut", "title-red"];
 
-export type GradientTheme = "original" | "ember" | "turquoise" | "title-red";
+export type GradientTheme = "original" | "ember" | "turquoise" | "campfire" | "title-red";
 
 // Colours for BASE and BLOBS, in the same order. Each theme is mostly its own
 // colour. The rest are picked so overlay text stays readable on all of them:
-// dark text on ember, cream on turquoise and title-red.
+// dark text on ember and campfire, cream on turquoise and title-red.
 export const THEMES: Record<GradientTheme, { base: string[]; blobs: string[] }> = {
   original: { base: BASE, blobs: BLOBS.map(({ color }) => color) },
   ember: {
@@ -59,6 +59,10 @@ export const THEMES: Record<GradientTheme, { base: string[]; blobs: string[] }> 
   turquoise: {
     base: ["turquoise", "turquoise", "walnut", "turquoise"],
     blobs: ["turquoise", "walnut", "turquoise", "turquoise", "title-red", "turquoise", "turquoise", "turquoise", "walnut"],
+  },
+  campfire: {
+    base: ["campfire", "campfire", "turquoise", "campfire"],
+    blobs: ["campfire", "turquoise", "campfire", "campfire", "turquoise", "campfire", "campfire", "campfire", "turquoise"],
   },
   "title-red": {
     base: ["title-red", "title-red", "walnut", "title-red"],
