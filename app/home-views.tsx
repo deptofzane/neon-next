@@ -15,7 +15,7 @@ type View = "shows" | "music" | "about" | "contact";
 const VIEWS: Record<View, { theme: GradientTheme; textColor: string }> = {
   shows: { theme: "ember", textColor: "text-night-sky" },
   music: { theme: "turquoise", textColor: "text-[#fff9ed]" },
-  about: { theme: "campfire", textColor: "text-[#fff9ed]" },
+  about: { theme: "walnut", textColor: "text-[#fff9ed]" },
   contact: { theme: "title-red", textColor: "text-[#fff9ed]" },
 };
 
