@@ -45,28 +45,76 @@ export const BLOBS = [
 // Matches the background of .gradient-flow in globals.css
 export const BASE = ["lawn-chair", "desert-floor", "walnut", "title-red"];
 
-export type GradientTheme = "original" | "ember" | "turquoise" | "walnut" | "title-red";
+export type GradientTheme =
+  | "original"
+  | "ember"
+  | "turquoise"
+  | "walnut"
+  | "title-red";
 
 // Colours for BASE and BLOBS, in the same order. Each theme is mostly its own
 // colour. The rest are picked so overlay text stays readable on all of them:
 // dark text on ember, cream on the others.
-export const THEMES: Record<GradientTheme, { base: string[]; blobs: string[] }> = {
+export const THEMES: Record<
+  GradientTheme,
+  { base: string[]; blobs: string[] }
+> = {
   original: { base: BASE, blobs: BLOBS.map(({ color }) => color) },
   ember: {
     base: ["ember", "lawn-chair", "ember", "campfire"],
-    blobs: ["ember", "lawn-chair", "ember", "ember", "campfire", "ember", "ember", "ember", "lawn-chair"],
+    blobs: [
+      "ember",
+      "lawn-chair",
+      "ember",
+      "ember",
+      "campfire",
+      "ember",
+      "ember",
+      "ember",
+      "lawn-chair",
+    ],
   },
   turquoise: {
     base: ["turquoise", "turquoise", "walnut", "turquoise"],
-    blobs: ["turquoise", "walnut", "turquoise", "turquoise", "title-red", "turquoise", "turquoise", "turquoise", "walnut"],
+    blobs: [
+      "turquoise",
+      "walnut",
+      "turquoise",
+      "turquoise",
+      "title-red",
+      "turquoise",
+      "turquoise",
+      "turquoise",
+      "walnut",
+    ],
   },
   walnut: {
     base: ["walnut", "walnut", "turquoise", "walnut"],
-    blobs: ["walnut", "turquoise", "walnut", "walnut", "turquoise", "walnut", "walnut", "walnut", "campfire"],
+    blobs: [
+      "walnut",
+      "turquoise",
+      "walnut",
+      "walnut",
+      "turquoise",
+      "walnut",
+      "walnut",
+      "walnut",
+      "walnut",
+    ],
   },
   "title-red": {
     base: ["title-red", "title-red", "walnut", "title-red"],
-    blobs: ["title-red", "walnut", "title-red", "title-red", "walnut", "title-red", "title-red", "title-red", "walnut"],
+    blobs: [
+      "title-red",
+      "walnut",
+      "title-red",
+      "title-red",
+      "walnut",
+      "title-red",
+      "title-red",
+      "title-red",
+      "walnut",
+    ],
   },
 };
 
@@ -219,7 +267,9 @@ export default function GradientFlow({
     const colors = uniform("colors");
     gl.uniform4fv(
       uniform("blobs"),
-      BLOBS.flatMap(({ x, y, w, h }) => [x, y, w / 2, h / 2].map((n) => n / 100)),
+      BLOBS.flatMap(({ x, y, w, h }) =>
+        [x, y, w / 2, h / 2].map((n) => n / 100),
+      ),
     );
     gl.uniform1f(uniform("bend"), BEND);
     gl.uniform1f(uniform("wander"), WANDER);
@@ -249,7 +299,9 @@ export default function GradientFlow({
       const seconds = last === null ? 0 : Math.min(now - last, 100) / 1000;
       last = now;
       elapsed += seconds;
-      fade = reducedMotion.matches ? 1 : Math.min(fade + seconds / FADE_SECONDS, 1);
+      fade = reducedMotion.matches
+        ? 1
+        : Math.min(fade + seconds / FADE_SECONDS, 1);
       const eased = fade * fade * (3 - 2 * fade);
       current = from.map((value, i) => value + (to[i] - value) * eased);
       gl.uniform3fv(base, current.slice(0, BASE.length * 3));
@@ -265,7 +317,8 @@ export default function GradientFlow({
         ]),
       );
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      if (visible && !reducedMotion.matches) frame = requestAnimationFrame(draw);
+      if (visible && !reducedMotion.matches)
+        frame = requestAnimationFrame(draw);
     };
     const restart = () => {
       cancelAnimationFrame(frame);
@@ -313,9 +366,13 @@ export default function GradientFlow({
 
   useEffect(() => showThemeRef.current?.(theme), [theme]);
 
-  useImperativeHandle(ref, () => ({
-    ripple: (clientX, clientY) => addRippleRef.current?.(clientX, clientY, 1),
-  }), []);
+  useImperativeHandle(
+    ref,
+    () => ({
+      ripple: (clientX, clientY) => addRippleRef.current?.(clientX, clientY, 1),
+    }),
+    [],
+  );
 
   function onPointerDown(e: PointerEvent) {
     if (!ripples || e.button !== 0) return;
@@ -327,7 +384,8 @@ export default function GradientFlow({
     const last = pointersRef.current.get(e.pointerId);
     if (!last) return;
     if (!ripples || e.buttons === 0) return onPointerEnd(e);
-    if (Math.hypot(e.clientX - last.x, e.clientY - last.y) < DRAG_SPACING) return;
+    if (Math.hypot(e.clientX - last.x, e.clientY - last.y) < DRAG_SPACING)
+      return;
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     addRippleRef.current?.(e.clientX, e.clientY, DRAG_STRENGTH);
   }
