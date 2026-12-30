@@ -114,7 +114,8 @@ export default function HomeViews() {
           className={`absolute overflow-hidden transition-[top,right,bottom,left] duration-700 ease-in-out motion-reduce:transition-none ${view === "about" ? "-top-12 -bottom-[19.5rem] inset-x-[min(-1.5rem,12.5rem-50vw)] very-short:-top-6 very-short:-bottom-[18rem]" : "inset-0"}`}
           onTransitionEnd={(e) => {
             // Every side finishes at once, so only listen to one
-            if (e.target !== e.currentTarget || e.propertyName !== "bottom") return;
+            if (e.target !== e.currentTarget || e.propertyName !== "bottom")
+              return;
             if (!view) rippleFromCorner();
           }}
         >
@@ -259,9 +260,9 @@ function Shows() {
 function About() {
   return (
     <>
-      <p className="text-center min-[360px]:text-xl">
-        Scenic Denver. See the sights. Hear a band.
-      </p>
+      <p className="text-center min-[360px]:text-xl">Scenic Denver.</p>
+      <p className="text-center min-[360px]:text-xl">See the sights.</p>
+      <p className="text-center min-[360px]:text-xl">Hear a band.</p>
       <ul className="mt-8 flex flex-col gap-4">
         {BAND_PHOTOS.map(({ src, width, height, alt, name, corner }) => (
           <li key={src} className="relative">
