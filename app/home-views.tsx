@@ -132,7 +132,13 @@ export default function HomeViews() {
           <Overlay name="music" view={view}>
             <SocialIcons />
           </Overlay>
-          <Overlay name="about" view={view}>
+          <Overlay
+            name="about"
+            view={view}
+            // Sized by the screen, not the panel, so the photos keep their
+            // size and places while the panel grows and shrinks around them
+            contentClassName="md:w-[min(100vw-3rem,64rem)] md:max-w-none"
+          >
             <About />
           </Overlay>
           <Overlay name="contact" view={view}>
@@ -196,17 +202,21 @@ export default function HomeViews() {
 function Overlay({
   name,
   view,
+  contentClassName = "",
   children,
 }: {
   name: View;
   view: View | null;
+  contentClassName?: string;
   children: ReactNode;
 }) {
   return (
     <div
-      className={`${noto.className} ${VIEWS[name].textColor} absolute inset-x-0 bottom-12 top-0 flex flex-col overflow-y-auto px-3 pt-12 transition-[opacity,visibility] duration-700 min-[360px]:px-6 very-short:pt-6 ${view === name ? "" : "invisible opacity-0"}`}
+      className={`${noto.className} ${VIEWS[name].textColor} absolute inset-x-0 bottom-12 top-0 flex flex-col overflow-x-hidden overflow-y-auto px-3 pt-12 transition-[opacity,visibility] duration-700 min-[360px]:px-6 very-short:pt-6 ${view === name ? "" : "invisible opacity-0"}`}
     >
-      <div className="mx-auto my-auto w-full max-w-88">{children}</div>
+      <div className={`my-auto w-full max-w-88 self-center ${contentClassName}`}>
+        {children}
+      </div>
     </div>
   );
 }
@@ -263,9 +273,11 @@ function About() {
       <p className="text-center min-[360px]:text-xl">Scenic Denver.</p>
       <p className="text-center min-[360px]:text-xl">See the sights.</p>
       <p className="text-center min-[360px]:text-xl">Hear a band.</p>
-      <ul className="mt-8 flex flex-col gap-4">
+      {/* From tablets up, a masonry layout: photos fill each column from top to
+          bottom, and the browser evens out the columns as best it can */}
+      <ul className="mt-8 flex flex-col gap-4 md:block md:columns-3">
         {BAND_PHOTOS.map(({ src, width, height, alt, name, corner }) => (
-          <li key={src} className="relative">
+          <li key={src} className="relative md:mb-4 md:break-inside-avoid md:last:mb-0">
             <Image
               src={src}
               alt={alt}
@@ -274,7 +286,7 @@ function About() {
               className="h-auto w-full"
             />
             <p
-              className={`${enriqueta.className} absolute p-3 text-xl leading-none text-[#fff9ed] ${corner}`}
+              className={`${enriqueta.className} absolute p-3 text-xl leading-none text-[#fff9ed] md:text-base md:leading-none lg:text-xl lg:leading-none ${corner}`}
             >
               {name}
             </p>

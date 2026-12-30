@@ -85,7 +85,7 @@ export const BAND_PHOTOS = [
     name: "Vivian Laurence",
     corner: "bottom-0 left-0",
     width: 1056,
-    height: 704,
+    height: 1346,
     alt: "Singer at the microphone with eyes closed, under stage lights",
   },
   {
@@ -109,7 +109,7 @@ export const BAND_PHOTOS = [
     name: "Nick Tagliarino",
     corner: "bottom-0 right-0",
     width: 1056,
-    height: 1584,
+    height: 1346,
     alt: "Keyboard player leaning over the keys, with stage lights behind",
   },
   {
@@ -117,7 +117,7 @@ export const BAND_PHOTOS = [
     name: "Alec Wenzel",
     corner: "top-0 left-0",
     width: 1056,
-    height: 1584,
+    height: 1394,
     alt: "Guitarist looking down mid-solo",
   },
 ];
