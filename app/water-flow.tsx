@@ -150,7 +150,8 @@ export default function WaterFlow({
     const time = uniform("time");
 
     // The water's height is sent to the shader as a texture on every frame that
-    // it's moving. It's remade when the panel changes size.
+    // it's moving. When the panel changes size it's remade,
+    // keeping its waves.
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -171,10 +172,13 @@ export default function WaterFlow({
       );
     const fitWater = () => {
       const { clientWidth, clientHeight } = canvas;
-      water = createWater(clientWidth, clientHeight);
+      water = createWater(clientWidth, clientHeight, water.waves());
       gl.uniform2f(uniform("cell"), 1 / water.columns, 1 / water.rows);
       gl.uniform2f(uniform("panel"), clientWidth / clientHeight, 1);
       uploadWater();
+    };
+    const refitWater = () => {
+      if (!water.fits(canvas.clientWidth, canvas.clientHeight)) fitWater();
     };
     fitWater();
 
@@ -218,6 +222,7 @@ export default function WaterFlow({
     waterRef.current = {
       press: (clientX, clientY) => {
         if (reducedMotion.matches) return;
+        refitWater(); // The panel may have only just changed size
         const { left, top } = canvas.getBoundingClientRect();
         water.press(clientX - left, clientY - top);
       },
@@ -236,9 +241,7 @@ export default function WaterFlow({
       restart();
     });
     observer.observe(canvas);
-    const resizeObserver = new ResizeObserver(() => {
-      if (!water.fits(canvas.clientWidth, canvas.clientHeight)) fitWater();
-    });
+    const resizeObserver = new ResizeObserver(refitWater);
     resizeObserver.observe(canvas);
     reducedMotion.addEventListener("change", restart);
     return () => {

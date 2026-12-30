@@ -15,7 +15,15 @@ const gridSize = (width: number, height: number) => ({
   rows: Math.max(8, Math.round(height / CELL)),
 });
 
-export function createWater(width: number, height: number) {
+type Surface = {
+  columns: number;
+  rows: number;
+  heights: Float32Array;
+  velocity: Float32Array;
+};
+
+/** When resizing, pass the old water's `waves()` and they carry on. */
+export function createWater(width: number, height: number, previous?: Surface) {
   const { columns, rows } = gridSize(width, height);
   // Spread over the panel exactly, so cells may not be quite CELL wide
   const cellsPerX = columns / Math.max(width, 1);
@@ -27,6 +35,17 @@ export function createWater(width: number, height: number) {
   const keep = Math.exp(-CALMING / STEPS_PER_SECOND);
   let calm = true;
   let owed = 0; // Time not yet simulated
+
+  if (previous) {
+    // Lined up from the top left. Whatever no longer fits is cut off.
+    const shared = Math.min(columns, previous.columns);
+    for (let row = 0; row < Math.min(rows, previous.rows); row++) {
+      const start = row * previous.columns;
+      current.set(previous.heights.subarray(start, start + shared), row * columns);
+      velocity.set(previous.velocity.subarray(start, start + shared), row * columns);
+    }
+    calm = false;
+  }
 
   function push(x: number, y: number, depth: number) {
     const centreX = x * cellsPerX - 0.5;
@@ -83,6 +102,8 @@ export function createWater(width: number, height: number) {
     columns,
     rows,
     heights: () => current,
+    waves: (): Surface | undefined =>
+      calm ? undefined : { columns, rows, heights: current, velocity },
     fits(newWidth: number, newHeight: number) {
       const size = gridSize(newWidth, newHeight);
       return size.columns === columns && size.rows === rows;

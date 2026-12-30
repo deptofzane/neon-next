@@ -46,36 +46,44 @@ export default function HomeViews() {
   const view = useSyncExternalStore(subscribeToView, readView, () => null);
   const blocksRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
   const gradientRef = useRef<GradientFlowHandle>(null);
   const previousViewRef = useRef<View | null>(null);
 
-  // However a view is closed, send out a wave from the corner its close button
-  // was in. It has to be the exact corner: starting at the button, just inside,
-  // the wave bounces off both edges at once and looks like four.
-  useEffect(() => {
-    const closed = previousViewRef.current && !view;
-    previousViewRef.current = view;
-    if (!closed || !panelRef.current) return;
+  // Send out a wave from the panel's bottom right corner, where the close button
+  // was. It has to be the exact corner: starting at the button, just inside, the
+  // wave bounces off both edges at once and looks like four.
+  function rippleFromCorner() {
+    if (!panelRef.current) return;
     const { right, bottom } = panelRef.current.getBoundingClientRect();
     gradientRef.current?.ripple(right, bottom);
+  }
+
+  useEffect(() => {
+    const previous = previousViewRef.current;
+    previousViewRef.current = view;
+    const blocks = blocksRef.current;
+    // About covers the blocks, so focus on one moves to the close button
+    if (view === "about" && blocks?.contains(document.activeElement)) {
+      closeRef.current?.focus({ preventScroll: true });
+    }
+    if (!previous || view) return;
+    // Closing hides whatever had focus, so hand it back to the view's block
+    blocks
+      ?.querySelector<HTMLElement>(`[data-view="${previous}"]`)
+      ?.focus({ preventScroll: true });
+    // About has to shrink first: see onTransitionEnd
+    if (previous !== "about") rippleFromCorner();
   }, [view]);
 
   useEffect(() => {
     if (!view) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close(view);
+      if (e.key === "Escape") openView(null);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [view]);
-
-  // Closing hides whatever had focus, so hand it back to the view's block
-  function close(from: View) {
-    blocksRef.current
-      ?.querySelector<HTMLElement>(`[data-view="${from}"]`)
-      ?.focus({ preventScroll: true });
-    openView(null);
-  }
 
   const block = (name: View, label: string, className: string) => (
     <button
@@ -96,56 +104,76 @@ export default function HomeViews() {
         id={PANEL_ID}
         ref={panelRef}
         // z-10 keeps the page's scratches behind the panel
-        className="relative z-10 min-h-72 flex-1 overflow-hidden very-short:min-h-60"
+        className="relative z-10 min-h-72 flex-1 very-short:min-h-60"
       >
-        <WaterFlow
-          ref={gradientRef}
-          theme={view ? VIEWS[view].theme : "original"}
-          ripples={!view}
-          // Below this height the page scrolls, so let vertical swipes through
-          className="absolute inset-0 h-full w-full [@media(max-height:551px)]:touch-pan-y"
-        />
-        <Overlay name="shows" view={view}>
-          <Shows />
-        </Overlay>
-        <Overlay name="music" view={view}>
-          <SocialIcons />
-        </Overlay>
-        <Overlay name="about" view={view}>
-          <About />
-        </Overlay>
-        <Overlay name="contact" view={view}>
-          <p className="text-center min-[360px]:text-xl">
-            For questions, comments, or recipes, email{" "}
-            <a
-              href={`mailto:${EMAIL}`}
-              className="underline underline-offset-4"
+        {/* For About, this grows to the screen edges. Each distance undoes the
+            space around the panel in page.tsx: the padding above (3rem), the
+            padding or centring at the sides, and below, the padding plus the
+            title and blocks (three 5rem rows, with a 0.5rem gap above each). */}
+        <div
+          className={`absolute overflow-hidden transition-[top,right,bottom,left] duration-700 ease-in-out motion-reduce:transition-none ${view === "about" ? "-top-12 -bottom-[19.5rem] inset-x-[min(-1.5rem,12.5rem-50vw)] very-short:-top-6 very-short:-bottom-[18rem]" : "inset-0"}`}
+          onTransitionEnd={(e) => {
+            // Every side finishes at once, so only listen to one
+            if (e.target !== e.currentTarget || e.propertyName !== "bottom") return;
+            if (!view) rippleFromCorner();
+          }}
+        >
+          <WaterFlow
+            ref={gradientRef}
+            theme={view ? VIEWS[view].theme : "original"}
+            ripples={!view}
+            // Below this height the page scrolls, so let vertical swipes through
+            className="absolute inset-0 h-full w-full [@media(max-height:551px)]:touch-pan-y"
+          />
+          <Overlay name="shows" view={view}>
+            <Shows />
+          </Overlay>
+          <Overlay name="music" view={view}>
+            <SocialIcons />
+          </Overlay>
+          <Overlay name="about" view={view}>
+            <About />
+          </Overlay>
+          <Overlay name="contact" view={view}>
+            <p className="text-center min-[360px]:text-xl">
+              For questions, comments, or recipes, email{" "}
+              <a
+                href={`mailto:${EMAIL}`}
+                className="underline underline-offset-4"
+              >
+                {EMAIL}
+              </a>
+            </p>
+          </Overlay>
+          {view && (
+            <button
+              ref={closeRef}
+              type="button"
+              aria-label="Close"
+              onClick={() => openView(null)}
+              // On screens too short for the page, such as a phone on its side,
+              // About is taller than the screen, so keep this in view
+              className={`${view === "about" ? "[@media(max-height:551px)]:fixed" : ""} absolute bottom-0 right-0 flex size-12 cursor-pointer items-center justify-center focus-visible:outline-2 focus-visible:-outline-offset-4 ${VIEWS[view].textColor}`}
             >
-              {EMAIL}
-            </a>
-          </p>
-        </Overlay>
-        {view && (
-          <button
-            type="button"
-            aria-label="Close"
-            onClick={() => close(view)}
-            className={`absolute bottom-0 right-0 flex size-12 cursor-pointer items-center justify-center focus-visible:outline-2 focus-visible:-outline-offset-4 ${VIEWS[view].textColor}`}
-          >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 20 20"
-              className="size-5"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            >
-              <path d="M3 3l14 14M17 3L3 17" />
-            </svg>
-          </button>
-        )}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 20 20"
+                className="size-5"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              >
+                <path d="M3 3l14 14M17 3L3 17" />
+              </svg>
+            </button>
+          )}
+        </div>
       </section>
-      <div ref={blocksRef} className="grid auto-rows-[5rem] grid-cols-2 gap-2">
+      <div
+        ref={blocksRef}
+        inert={view === "about"}
+        className="grid auto-rows-[5rem] grid-cols-2 gap-2"
+      >
         {/* Night sky: the page background shows through */}
         <h1
           className={`${enriqueta.className} col-span-2 flex items-center justify-center text-5xl leading-none text-lawn-chair`}
@@ -177,7 +205,7 @@ function Overlay({
     <div
       className={`${noto.className} ${VIEWS[name].textColor} absolute inset-x-0 bottom-12 top-0 flex flex-col overflow-y-auto px-3 pt-12 transition-[opacity,visibility] duration-700 min-[360px]:px-6 very-short:pt-6 ${view === name ? "" : "invisible opacity-0"}`}
     >
-      <div className="my-auto">{children}</div>
+      <div className="mx-auto my-auto w-full max-w-88">{children}</div>
     </div>
   );
 }
