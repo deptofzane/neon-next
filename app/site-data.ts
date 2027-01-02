@@ -93,8 +93,8 @@ export const BAND_PHOTOS = [
     name: "Dan Rodgers",
     corner: "top-0 right-0",
     width: 1056,
-    height: 704,
-    alt: "Drummer in a mountain skyline cap behind the kit",
+    height: 1346,
+    alt: "Drummer in a cap and headphones behind the kit in a studio",
   },
   {
     src: "/band/bass.webp",
